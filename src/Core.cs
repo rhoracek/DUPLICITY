@@ -30,6 +30,7 @@ namespace Duplicity
         public long MinSize = 1;
         public string[] Exclude = new string[0];
         public bool SameDate;
+        public bool SkipSystem = true;
     }
 
     public sealed class ScanResult
@@ -103,7 +104,7 @@ namespace Duplicity
             var excl = o.Exclude.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => WildcardToRegex(e.Trim())).ToList();
 
             Report("Procházím složky…", -1, true);
-            var files = ListFiles(o.Roots, Math.Max(1, o.MinSize), excl);
+            var files = ListFiles(o.Roots, Math.Max(1, o.MinSize), excl, o.SkipSystem);
 
             // 1) velikost (+ datum s tolerancí 2 s kvůli FAT/NAS)
             var buckets = new Dictionary<string, List<FileInfo>>();
@@ -162,7 +163,7 @@ namespace Duplicity
                              RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
-        List<FileInfo> ListFiles(IEnumerable<string> roots, long minSize, List<Regex> excl)
+        List<FileInfo> ListFiles(IEnumerable<string> roots, long minSize, List<Regex> excl, bool skipSystem)
         {
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var files = new List<FileInfo>();
@@ -194,6 +195,7 @@ namespace Duplicity
                         // symbolické odkazy a junctiony přeskočit – zabrání nekonečným smyčkám
                         if ((sub.Attributes & FileAttributes.ReparsePoint) != 0) continue;
                         if (SkipDirs.Contains(sub.Name, StringComparer.OrdinalIgnoreCase)) continue;
+                        if (skipSystem && FileOps.IsSystemDir(sub)) continue;
                         stack.Push(sub);
                     }
                     foreach (var f in dir.EnumerateFiles())
@@ -287,6 +289,35 @@ namespace Duplicity
                 }
             }
             return net;
+        }
+
+        // Složky Windows a programů: duplicity v nich jsou záměrné, jejich smazání může rozbít programy nebo systém.
+        static readonly string[] SystemRootDirs =
+        {
+            "Windows", "Windows.old", "Program Files", "Program Files (x86)", "ProgramData",
+            "$WINDOWS.~BT", "$Windows.~WS", "$WinREAgent", "Recovery", "PerfLogs", "Config.Msi", "MSOCache"
+        };
+        // Kdekoli ve stromu (např. C:\Users\jan\AppData)
+        static readonly string[] SystemAnyDirs = { "AppData" };
+
+        /// <summary>Je složka systémová? (složka Windows/programů v kořeni disku nebo AppData kdekoli)</summary>
+        public static bool IsSystemDir(DirectoryInfo d)
+        {
+            if (SystemAnyDirs.Contains(d.Name, StringComparer.OrdinalIgnoreCase)) return true;
+            return d.Parent != null && d.Parent.Parent == null
+                && SystemRootDirs.Contains(d.Name, StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Leží soubor uvnitř systémové složky?</summary>
+        public static bool IsSystemPath(string path)
+        {
+            try
+            {
+                for (var d = new FileInfo(path).Directory; d != null; d = d.Parent)
+                    if (IsSystemDir(d)) return true;
+            }
+            catch { }
+            return false;
         }
 
         public static string LocationType(string path)

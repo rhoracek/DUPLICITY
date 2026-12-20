@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/rhoracek/DUPLICITY/raw/main/Duplicity.exe"><b>⬇ Stáhnout Duplicity.exe</b></a>
-  &nbsp;·&nbsp; 73 kB &nbsp;·&nbsp; bez instalace &nbsp;·&nbsp; česky
+  &nbsp;·&nbsp; 77 kB &nbsp;·&nbsp; bez instalace &nbsp;·&nbsp; česky
 </p>
 
 ---
@@ -36,6 +36,7 @@
 | **Přihlášení k NAS** | Pokud sdílená složka vyžaduje heslo, přihlásíte se přímo v aplikaci jiným účtem. |
 | **Porovnání obsahu** | Duplicitou je jen soubor se stejnou velikostí **a** stejným obsahem (SHA-256). Na názvu nezáleží. |
 | **Volitelně i datum** | Můžete vyžadovat i shodné datum změny. |
+| **Ochrana systému** | Složky Windows, Program Files, ProgramData a AppData se ve výchozím stavu přeskakují. Před smazáním souborů z nich aplikace zvlášť varuje. |
 | **Rychlé i přes síť** | Celý obsah se čte jen u souborů, které mají stejnou velikost i stejný začátek. |
 | **Smazat starší kopie** | Místní soubory jdou do Koše. V každé skupině zůstane nejnovější soubor. |
 | **Přejmenovat starší kopie** | K názvu se přidá číslo duplicity: `foto.jpg` → `foto (duplicita 1).jpg`. |
@@ -84,6 +85,7 @@ Složky můžete do seznamu také přetáhnout z Průzkumníka.
   - *vypnuto (doporučeno)* – najdou se i kopie s jiným datem, takže lze určit, která je starší,
   - *zapnuto* – duplicitou je jen soubor se shodným datem (s tolerancí 2 s kvůli FAT a NAS).
 - **Ignorovat soubory menší než** – ve výchozím stavu 1 kB, aby výsledky nezahltily drobné soubory.
+- **Přeskočit systémové složky** – ve výchozím stavu zapnuto. Vynechá `Windows`, `Program Files`, `Program Files (x86)`, `ProgramData` a další systémové složky v kořeni disku a složku `AppData` kdekoli. Duplicity v nich jsou záměrné a jejich smazání může poškodit programy nebo Windows.
 - **Vynechat soubory** – masky oddělené středníkem, ve výchozím stavu `Thumbs.db; desktop.ini; *.tmp; ~$*`.
 
 Klikněte na **Hledat duplicity**. Průběh je vidět dole ve stavovém řádku a hledání můžete kdykoli zastavit.
@@ -144,6 +146,7 @@ Při procházení se přeskakují:
 ## Bezpečnost vašich souborů
 
 - **Bez potvrzení se nic nesmaže ani nepřejmenuje.**
+- **Systémové složky jsou chráněné.** Ve výchozím stavu se vůbec neprohledávají. Pokud jsou mezi označenými soubory i soubory ze systémových složek, aplikace nabídne jejich odznačení.
 - **V každé skupině vždy zůstane alespoň jedna kopie.** Pokud jsou ve skupině označené všechny soubory, aplikace akci odmítne.
 - **Místní soubory jdou do Koše**, odkud je lze obnovit.
 - **Soubory na síťových discích se mažou trvale**, protože síťová sdílení Koš Windows nemají. Aplikace na to před smazáním zvlášť upozorní. Některé NAS (například Synology) mají vlastní koš `#recycle`, pokud je zapnutý.

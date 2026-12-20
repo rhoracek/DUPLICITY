@@ -49,11 +49,23 @@ namespace Duplicity
                 b.FlatAppearance.MouseDownBackColor = AccentDark;
                 b.EnabledChanged += (s, e) => b.BackColor = b.Enabled ? Accent : Color.FromArgb(200, 200, 200);
             }
-            else if (kind == Kind.Danger)
+            else
             {
-                b.ForeColor = Danger;
-                b.FlatAppearance.BorderColor = Color.FromArgb(230, 170, 165);
-                b.FlatAppearance.MouseOverBackColor = Color.FromArgb(253, 240, 239);
+                if (kind == Kind.Danger)
+                {
+                    b.ForeColor = Danger;
+                    b.FlatAppearance.BorderColor = Color.FromArgb(230, 170, 165);
+                    b.FlatAppearance.MouseOverBackColor = Color.FromArgb(253, 240, 239);
+                }
+                // neaktivní tlačítko: šedý text, světlý okraj i pozadí, aby bylo jasné, že teď nejde použít
+                Color fore = b.ForeColor, border = b.FlatAppearance.BorderColor;
+                b.EnabledChanged += (s, e) =>
+                {
+                    b.ForeColor = b.Enabled ? fore : Color.FromArgb(170, 170, 170);
+                    b.BackColor = b.Enabled ? Color.White : Color.FromArgb(247, 247, 247);
+                    b.FlatAppearance.BorderColor = b.Enabled ? border : Color.FromArgb(230, 230, 230);
+                    b.Cursor = b.Enabled ? Cursors.Hand : Cursors.Default;
+                };
             }
             return b;
         }
@@ -78,7 +90,7 @@ namespace Duplicity
         // levý panel
         ListView lvDirs;
         Button btnAddDir, btnAddNet, btnAddDrives, btnRemove, btnScan, btnStop;
-        CheckBox chkDate;
+        CheckBox chkDate, chkSystem;
         NumericUpDown numMin;
         TextBox txtExclude;
         Panel leftPanel;
@@ -165,9 +177,6 @@ namespace Duplicity
             leftPanel = new Panel { Dock = DockStyle.Left, Width = 390, BackColor = Color.White, Padding = new Padding(18, 14, 18, 14) };
             var line = new Panel { Dock = DockStyle.Right, Width = 1, BackColor = Theme.Border };
 
-            var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 8, BackColor = Color.White };
-            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
             // 1 – kde hledat
             var hint1 = Theme.MakeLabel("Místní disky, síťové disky (Z:\\) i síťové cesty (\\\\server\\sdílení). Složky sem můžete přetáhnout z Průzkumníka.", Theme.Muted);
             hint1.MaximumSize = new Size(350, 0);
@@ -188,7 +197,7 @@ namespace Duplicity
             };
             lvDirs.Resize += (s, e) => { lvDirs.Columns[0].Width = Math.Max(120, lvDirs.ClientSize.Width - lvDirs.Columns[1].Width - 4); };
 
-            var dirButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(0, 8, 0, 10) };
+            var dirButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(0, 8, 0, 4) };
             btnAddDir    = Theme.MakeButton("+ Složka…");
             btnAddNet    = Theme.MakeButton("+ Síťová cesta…");
             btnAddDrives = Theme.MakeButton("+ Všechny disky");
@@ -203,11 +212,11 @@ namespace Duplicity
             btnRemove.Click += (s, e) => RemoveSelectedDirs();
 
             // 2 – jak porovnávat
-            var opts = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+            var opts = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
             var chkSize = new CheckBox { Text = "Stejná velikost", Checked = true, Enabled = false, AutoSize = true };
             var chkContent = new CheckBox { Text = "Stejný obsah (kontrolní součet SHA-256)", Checked = true, Enabled = false, AutoSize = true };
             chkDate = new CheckBox { Text = "Stejné datum změny", AutoSize = true, Cursor = Cursors.Hand };
-            var hintDate = Theme.MakeLabel("Vypnuto (doporučeno): najde i kopie s jiným datem – starší z nich pak můžete smazat nebo přejmenovat. Zapnuto: duplicitou je jen soubor se stejným datem změny.", Theme.Muted);
+            var hintDate = Theme.MakeLabel("Vypnuto (doporučeno): najde i kopie s jiným datem, takže lze určit, která je starší.", Theme.Muted);
             hintDate.MaximumSize = new Size(350, 0);
             hintDate.Margin = new Padding(18, 0, 0, 10);
 
@@ -217,42 +226,58 @@ namespace Duplicity
             sizeRow.Controls.Add(numMin);
             sizeRow.Controls.Add(new Label { Text = "kB", AutoSize = true, Margin = new Padding(4, 6, 0, 0) });
 
+            chkSystem = new CheckBox { Text = "Přeskočit systémové složky (doporučeno)", Checked = true, AutoSize = true, Cursor = Cursors.Hand, Margin = new Padding(3, 6, 3, 0) };
+            var hintSystem = Theme.MakeLabel("Windows, Program Files, ProgramData, AppData – duplicity v nich jsou záměrné.", Theme.Muted);
+            hintSystem.MaximumSize = new Size(350, 0);
+            hintSystem.Margin = new Padding(18, 0, 0, 10);
+            chkSystem.CheckedChanged += (s, e) =>
+            {
+                if (!chkSystem.Checked && !Ask("Opravdu prohledávat i systémové složky?\n\nDuplicity ve složkách Windows a programů jsou běžné a záměrné. " +
+                                               "Jejich smazání nebo přejmenování může poškodit programy nebo samotné Windows.", MessageBoxIcon.Warning))
+                    chkSystem.Checked = true;
+            };
+
             txtExclude = new TextBox { Width = 350, Text = "Thumbs.db; desktop.ini; *.tmp; ~$*" };
             tips.SetToolTip(txtExclude, "Masky názvů souborů oddělené středníkem, např. *.tmp; *.log");
             opts.Controls.AddRange(new Control[]
             {
-                chkSize, chkContent, chkDate, hintDate, sizeRow,
+                chkSize, chkContent, chkDate, hintDate, chkSystem, hintSystem, sizeRow,
                 Theme.MakeLabel("Vynechat soubory (masky oddělené středníkem):", Theme.Muted), txtExclude
             });
 
-            // tlačítko hledat
-            var scanRow = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, Margin = new Padding(0, 14, 0, 0) };
-            scanRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            scanRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            // tlačítko hledat – pevná výška, dole v panelu
+            var scanRow = new Panel { Dock = DockStyle.Bottom, Height = 58, Padding = new Padding(0, 14, 0, 2) };
             btnScan = Theme.MakeButton("Hledat duplicity", Theme.Kind.Primary);
+            btnScan.AutoSize = false;
             btnScan.Dock = DockStyle.Fill;
-            btnScan.MinimumSize = new Size(0, 42);
+            btnScan.Margin = new Padding(0);
             btnStop = Theme.MakeButton("Zastavit");
-            btnStop.MinimumSize = new Size(90, 42);
+            btnStop.AutoSize = false;
+            btnStop.Dock = DockStyle.Right;
+            btnStop.Width = 100;
             btnStop.Enabled = false;
             btnScan.Click += (s, e) => StartScan();
             btnStop.Click += (s, e) => { if (scanner != null) { scanner.RequestCancel(); lblStatus.Text = "Zastavuji…"; } };
-            scanRow.Controls.Add(btnScan, 0, 0);
-            scanRow.Controls.Add(btnStop, 1, 0);
+            scanRow.Controls.Add(btnScan);
+            scanRow.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 8 });
+            scanRow.Controls.Add(btnStop);
 
-            t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            t.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            for (int i = 0; i < 5; i++) t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            t.Controls.Add(StepTitle("1", "Kde hledat"), 0, 0);
-            t.Controls.Add(hint1, 0, 1);
-            t.Controls.Add(lvDirs, 0, 2);
-            t.Controls.Add(dirButtons, 0, 3);
-            t.Controls.Add(StepTitle("2", "Jak porovnávat"), 0, 4);
-            t.Controls.Add(opts, 0, 5);
-            t.Controls.Add(scanRow, 0, 6);
+            var title1 = StepTitle("1", "Kde hledat");
+            title1.Dock = DockStyle.Top;
+            hint1.Dock = DockStyle.Top;
+            hint1.Padding = new Padding(0, 0, 0, 6);
+            var title2 = StepTitle("2", "Jak porovnávat");
+            title2.Dock = DockStyle.Bottom;
+            title2.Padding = new Padding(0, 10, 0, 6);
 
-            leftPanel.Controls.Add(t);
+            // ukotvení: poslední přidaný je nejvíc na kraji; seznam složek vyplní zbylé místo
+            leftPanel.Controls.Add(lvDirs);
+            leftPanel.Controls.Add(hint1);
+            leftPanel.Controls.Add(title1);
+            leftPanel.Controls.Add(dirButtons);
+            leftPanel.Controls.Add(title2);
+            leftPanel.Controls.Add(opts);
+            leftPanel.Controls.Add(scanRow);
             leftPanel.Controls.Add(line);
             return leftPanel;
         }
@@ -475,7 +500,7 @@ namespace Duplicity
         void SetBusy(bool b)
         {
             busy = b;
-            foreach (Control c in new Control[] { lvDirs, btnAddDir, btnAddNet, btnAddDrives, btnRemove, chkDate, numMin, txtExclude, btnScan }) c.Enabled = !b;
+            foreach (Control c in new Control[] { lvDirs, btnAddDir, btnAddNet, btnAddDrives, btnRemove, chkDate, chkSystem, numMin, txtExclude, btnScan }) c.Enabled = !b;
             btnStop.Enabled = b;
             actionBar.Enabled = !b;
             UseWaitCursor = false;
@@ -496,7 +521,8 @@ namespace Duplicity
                 Roots = lvDirs.Items.Cast<ListViewItem>().Select(i => i.Text).ToList(),
                 MinSize = (long)numMin.Value * 1024,
                 Exclude = txtExclude.Text.Split(';', ','),
-                SameDate = chkDate.Checked
+                SameDate = chkDate.Checked,
+                SkipSystem = chkSystem.Checked
             };
 
             groups = new List<DupGroup>();
@@ -645,6 +671,7 @@ namespace Duplicity
             bool any = groups.Count > 0;
             foreach (var b in new[] { btnMarkOlder, btnMarkFolder, btnMarkNone, btnOpen, btnExport }) b.Enabled = any;
             btnErrors.Enabled = lastErrors.Count > 0;
+            if (btnErrors.Enabled) btnErrors.ForeColor = Theme.Danger;
             if (!any) { btnDelete.Enabled = btnRename.Enabled = false; }
         }
 
@@ -696,6 +723,34 @@ namespace Duplicity
             long size = tags.Sum(t => t.Group.Size);
             int net = tags.Count(t => FileOps.IsNetwork(t.File.FullName));
             string files = Fmt.Count(tags.Count, "soubor", "soubory", "souborů");
+
+            // pojistka: soubory ze systémových složek (pokud uživatel vypnul jejich přeskakování nebo je přidal přímo)
+            var sys = tags.Where(t => FileOps.IsSystemPath(t.File.FullName)).ToList();
+            if (sys.Count > 0)
+            {
+                string sample = string.Join("\n", sys.Take(5).Select(t => "  " + t.File.FullName));
+                var ans = MessageBox.Show(this,
+                    string.Format("Pozor: {0} z označených je ve složkách Windows nebo programů (Windows, Program Files, ProgramData, AppData):\n\n{1}{2}\n\n" +
+                                  "Jejich {3} může poškodit programy nebo samotné Windows.\n\n" +
+                                  "Ano = odznačit je a pokračovat jen s ostatními\nNe = zpracovat i je (nedoporučeno)\nStorno = nic nedělat",
+                                  Fmt.Count(sys.Count, "soubor", "soubory", "souborů"), sample, sys.Count > 5 ? "\n  …" : "",
+                                  delete ? "smazání" : "přejmenování"),
+                    "Duplicity", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1);
+                if (ans == DialogResult.Cancel) return;
+                if (ans == DialogResult.Yes)
+                {
+                    var sysSet = new HashSet<RowTag>(sys);
+                    suppressMarks = true;
+                    foreach (DataGridViewRow r in grid.Rows) if (sysSet.Contains((RowTag)r.Tag)) r.Cells[0].Value = false;
+                    suppressMarks = false;
+                    UpdateMarks();
+                    tags = tags.Where(t => !sysSet.Contains(t)).ToList();
+                    if (tags.Count == 0) { Info("Po odznačení systémových souborů nezůstalo nic ke zpracování."); return; }
+                    size = tags.Sum(t => t.Group.Size);
+                    net = tags.Count(t => FileOps.IsNetwork(t.File.FullName));
+                    files = Fmt.Count(tags.Count, "soubor", "soubory", "souborů");
+                }
+            }
 
             if (delete)
             {
