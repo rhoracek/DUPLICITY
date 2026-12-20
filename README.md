@@ -1,47 +1,226 @@
-# Duplicity – hledání duplicitních souborů (Windows 10/11)
+<p align="center">
+  <img src="docs/icon.png" width="96" alt="Ikona aplikace Duplicity">
+</p>
 
-Samostatná aplikace **Duplicity.exe** (73 kB). Nic se neinstaluje, stačí .NET Framework 4.8,
-který je součástí Windows 10 a 11.
+<h1 align="center">Duplicity</h1>
 
-## Spuštění
-Zkopírujte `Duplicity.exe` kamkoli do Windows (např. na Plochu) a spusťte ho dvojklikem.
-Spouštějte ji **bez práv správce**, jinak Windows skryje namapované síťové disky (Z:\).
+<p align="center">
+  <b>Hledání duplicitních souborů ve Windows 10 a 11 – na místních discích, síťových discích i na NAS.</b><br>
+  Porovnává velikost i obsah souborů, starší kopie umí smazat nebo přejmenovat.
+</p>
 
-## Postup
-**1 Kde hledat**
-- **+ Složka…**: výběr jedné nebo více složek, včetně položky *Síť*.
-- **+ Síťová cesta…**: `\\NAS\Fotky`, `\\192.168.1.10\sdileni`. Pokud NAS chce heslo,
-  zaškrtněte přihlášení jiným účtem.
-- **+ Všechny disky**: přidá místní disky, výměnné disky a namapované síťové disky.
-- Složky můžete do seznamu i přetáhnout z Průzkumníka.
+<p align="center">
+  <a href="https://github.com/rhoracek/DUPLICITY/raw/main/Duplicity.exe"><b>⬇ Stáhnout Duplicity.exe</b></a>
+  &nbsp;·&nbsp; 73 kB &nbsp;·&nbsp; bez instalace &nbsp;·&nbsp; česky
+</p>
 
-**2 Jak porovnávat**
-- Vždy se porovnává **velikost** a **obsah** (kontrolní součet SHA-256). Dva soubory se stejným
-  názvem a velikostí, ale jiným obsahem, se tedy za duplicitu nepovažují.
-- **Stejné datum změny** je volitelné. Ve výchozím stavu je vypnuté, aby se našly i kopie
-  s jiným datem a dalo se určit, která kopie je starší.
-- Kvůli rychlosti v síti se celý obsah souboru čte jen u kandidátů, kteří mají stejnou velikost
-  i stejný začátek.
+---
 
-**3 Výsledky**
-- Po dokončení hledání se zobrazí nabídka: **Smazat starší kopie**, **Přejmenovat starší kopie**
-  nebo **Nejdřív si výsledky prohlédnu**. Nejnovější soubor v každé skupině vždy zůstane beze změny.
-- Při přejmenování se k názvu přidá číslo duplicity: `foto.jpg` → `foto (duplicita 1).jpg`.
-- Při mazání jdou místní soubory do Koše. **Soubory na síti se smažou trvale**, protože síťová
-  sdílení Koš nemají. Aplikace na to před smazáním upozorní.
-- Výběr můžete upravit ručně: zaškrtávátka, mezerník pro vybrané řádky, tlačítka
-  *Starší kopie / Vše ve složce vybraného / Nic*. Aplikace nedovolí smazat všechny kopie ve skupině.
-- Dvojklikem na řádek otevřete umístění souboru. Pravé tlačítko nabídne otevření souboru
-  a kopírování cesty. **Export CSV** se otevře v Excelu.
-- Koše a systémové složky (`$RECYCLE.BIN`, Synology `#recycle` a `@eaDir`, QNAP `@Recycle`)
-  se přeskakují. Nepřístupné složky najdete pod tlačítkem **Nepřístupné**.
+## Obsah
+- [Funkce](#funkce)
+- [Požadavky](#požadavky)
+- [Instalace a spuštění](#instalace-a-spuštění)
+- [Jak aplikaci používat](#jak-aplikaci-používat)
+- [Jak se pozná duplicita](#jak-se-pozná-duplicita)
+- [Bezpečnost vašich souborů](#bezpečnost-vašich-souborů)
+- [Spuštění z příkazové řádky](#spuštění-z-příkazové-řádky)
+- [Časté otázky](#časté-otázky)
+- [Sestavení ze zdrojových kódů](#sestavení-ze-zdrojových-kódů)
+- [Struktura projektu](#struktura-projektu)
 
-## Otevření s předvybranými složkami
+## Funkce
+
+| | |
+|---|---|
+| **Místní i síťová umístění** | Místní disky, USB disky, namapované síťové disky (`Z:\`) i síťové cesty `\\server\sdílení`. |
+| **Přihlášení k NAS** | Pokud sdílená složka vyžaduje heslo, přihlásíte se přímo v aplikaci jiným účtem. |
+| **Porovnání obsahu** | Duplicitou je jen soubor se stejnou velikostí **a** stejným obsahem (SHA-256). Na názvu nezáleží. |
+| **Volitelně i datum** | Můžete vyžadovat i shodné datum změny. |
+| **Rychlé i přes síť** | Celý obsah se čte jen u souborů, které mají stejnou velikost i stejný začátek. |
+| **Smazat starší kopie** | Místní soubory jdou do Koše. V každé skupině zůstane nejnovější soubor. |
+| **Přejmenovat starší kopie** | K názvu se přidá číslo duplicity: `foto.jpg` → `foto (duplicita 1).jpg`. |
+| **Ruční výběr** | Zaškrtávání, hromadné označení starších kopií nebo celé složky, mezerník pro vybrané řádky. |
+| **Export do CSV** | Seznam duplicit pro Excel (oddělovač středník, české znaky). |
+| **Bez instalace** | Jediný soubor `.exe`, nic nezapisuje do registru. |
+
+## Požadavky
+
+- Windows 10 nebo Windows 11
+- .NET Framework 4.8. Je součástí Windows 11 i aktuálních Windows 10, takže obvykle není potřeba nic instalovat. Starší Windows 10 ho doinstalují přes Windows Update.
+
+## Instalace a spuštění
+
+1. Stáhněte [**Duplicity.exe**](https://github.com/rhoracek/DUPLICITY/raw/main/Duplicity.exe).
+2. Uložte ho kamkoli, například na Plochu nebo do `C:\Programy\Duplicity`.
+3. Spusťte ho dvojklikem.
+
+> [!NOTE]
+> Aplikace není digitálně podepsaná, takže ji Windows SmartScreen může při prvním spuštění zastavit.
+> Klikněte na **Další informace** a pak na **Přesto spustit**.
+
+> [!TIP]
+> Aplikaci spouštějte **bez práv správce**. Při spuštění jako správce Windows skryje namapované
+> síťové disky (`Z:\` apod.). V tom případě použijte síťovou cestu `\\server\sdílení`.
+
+## Jak aplikaci používat
+
+Okno je rozdělené do tří kroků.
+
+### 1 · Kde hledat
+
+| Tlačítko | Co dělá |
+|---|---|
+| **+ Složka…** | Otevře výběr složek Windows. Můžete vybrat víc složek najednou, i ze sítě (položka *Síť*). |
+| **+ Síťová cesta…** | Zadáte cestu, např. `\\NAS\Fotky` nebo `\\192.168.1.10\sdileni\Dokumenty`. Pokud NAS chce heslo, zaškrtněte **Přihlásit se jiným účtem**. |
+| **+ Všechny disky** | Přidá všechny připojené místní, výměnné a namapované síťové disky. |
+| **Odebrat** | Odebere vybrané položky (funguje i klávesa Delete). |
+
+Složky můžete do seznamu také přetáhnout z Průzkumníka.
+
+### 2 · Jak porovnávat
+
+- **Stejná velikost** a **stejný obsah** se porovnávají vždy.
+- **Stejné datum změny** je volitelné:
+  - *vypnuto (doporučeno)* – najdou se i kopie s jiným datem, takže lze určit, která je starší,
+  - *zapnuto* – duplicitou je jen soubor se shodným datem (s tolerancí 2 s kvůli FAT a NAS).
+- **Ignorovat soubory menší než** – ve výchozím stavu 1 kB, aby výsledky nezahltily drobné soubory.
+- **Vynechat soubory** – masky oddělené středníkem, ve výchozím stavu `Thumbs.db; desktop.ini; *.tmp; ~$*`.
+
+Klikněte na **Hledat duplicity**. Průběh je vidět dole ve stavovém řádku a hledání můžete kdykoli zastavit.
+
+### 3 · Výsledky
+
+Po dokončení hledání aplikace nabídne, co se staršími kopiemi udělat:
+
+| Volba | Výsledek |
+|---|---|
+| **Smazat starší kopie** | Místní soubory jdou do Koše, soubory na síti se smažou trvale. |
+| **Přejmenovat starší kopie** | K názvu se přidá číslo duplicity. Nic se nesmaže. |
+| **Nejdřív si výsledky prohlédnu** | Nic se nezmění. Starší kopie zůstanou v seznamu označené. |
+
+V seznamu jsou soubory seskupené. Skupiny jsou seřazené podle toho, kolik místa zbytečně zabírají,
+a v každé skupině jsou soubory od nejstaršího po nejnovější. Ve sloupci **Stav** je vidět,
+který soubor je *Nejnovější – ponechat*, který je *Starší kopie* a který už byl *Přejmenován*.
+
+Ovládání seznamu:
+
+- **Označit:** *Starší kopie* · *Vše ve složce vybraného* · *Nic*
+- **Označené:** *Smazat…* · *Přejmenovat – přidat číslo…*
+- **Mezerník** označí nebo odznačí všechny vybrané řádky
+- **Dvojklik** otevře umístění souboru v Průzkumníku
+- **Pravé tlačítko:** Otevřít soubor · Otevřít umístění · Kopírovat cestu
+- **Export CSV…** uloží seznam pro Excel
+- **Nepřístupné (N)** zobrazí složky a soubory, které nešlo přečíst (například kvůli chybějícím oprávněním)
+
+Horní karty průběžně ukazují počet skupin, počet starších kopií, kolik místa lze uvolnit a kolik souborů je označeno.
+
+## Jak se pozná duplicita
+
+Porovnání probíhá ve třech krocích. Každý krok vyřadí soubory, které duplicitou být nemohou,
+a další krok se tak týká jen menšího počtu souborů:
+
 ```
+ všechny soubory
+      │  1. stejná velikost (a volitelně datum)     – čte se jen výpis složky, ne obsah
+      ▼
+ kandidáti
+      │  2. SHA-256 prvních 64 kB                    – vyřadí většinu falešných shod
+      ▼
+ silní kandidáti
+      │  3. SHA-256 celého souboru                   – jistota, že obsah je shodný
+      ▼
+ skupiny duplicit
+```
+
+Díky tomu je hledání rychlé i na pomalé síti: celý obsah se čte jen u souborů, které jsou
+velmi pravděpodobně shodné.
+
+Při procházení se přeskakují:
+
+- koše a systémové složky: `$RECYCLE.BIN`, `System Volume Information`, Synology `#recycle`, `#snapshot` a `@eaDir`, QNAP `@Recycle` a `@Recently-Snapshot`,
+- symbolické odkazy a junctiony, aby se hledání nezacyklilo,
+- složky, které se v seznamu překrývají (například `D:\` a `D:\Foto`). Ty se projdou jen jednou.
+
+## Bezpečnost vašich souborů
+
+- **Bez potvrzení se nic nesmaže ani nepřejmenuje.**
+- **V každé skupině vždy zůstane alespoň jedna kopie.** Pokud jsou ve skupině označené všechny soubory, aplikace akci odmítne.
+- **Místní soubory jdou do Koše**, odkud je lze obnovit.
+- **Soubory na síťových discích se mažou trvale**, protože síťová sdílení Koš Windows nemají. Aplikace na to před smazáním zvlášť upozorní. Některé NAS (například Synology) mají vlastní koš `#recycle`, pokud je zapnutý.
+- **Přejmenování nikdy nepřepíše existující soubor.** Pokud už `foto (duplicita 1).jpg` existuje, použije se další volné číslo.
+- Heslo pro přihlášení k NAS se nikam neukládá. Připojení platí do odhlášení z Windows.
+
+## Spuštění z příkazové řádky
+
+Aplikaci lze otevřít s předvybranými složkami a nechat ji rovnou hledat:
+
+```bat
 Duplicity.exe "D:\Foto" "\\NAS\Fotky" /scan
 ```
-Parametr `/scan` spustí hledání hned po otevření.
 
-## Nové sestavení ze zdrojů
-Spusťte `build.cmd`. Použije kompilátor C#, který je součástí Windows.
-Zdrojové soubory jsou ve složce `src` a ikona se generuje skriptem `src\make-icon.ps1`.
+| Parametr | Význam |
+|---|---|
+| `"cesta"` | Složka, která se přidá do seznamu. Parametr lze zadat vícekrát. |
+| `/scan` | Spustí hledání hned po otevření okna. |
+
+Takto si můžete udělat zástupce na ploše pro složky, které kontrolujete pravidelně.
+
+## Časté otázky
+
+**Najde aplikace i stejné fotky s jiným názvem?**
+Ano. Porovnává se obsah, ne název.
+
+**Najde i podobné fotky (jiné rozlišení, oříznutí)?**
+Ne. Hledají se jen soubory, které jsou bajt po bajtu shodné.
+
+**Proč nevidím svůj síťový disk `Z:\`?**
+Aplikace je nejspíš spuštěná jako správce. Spusťte ji normálně, nebo přidejte cestu `\\server\sdílení`.
+
+**Hledání na NAS trvá dlouho.**
+Nejvíc času zabere čtení obsahu velkých souborů po síti. Pomůže zvýšit hodnotu *Ignorovat soubory menší než*,
+nebo hledat jen v konkrétních složkách.
+
+**Které soubory se považují za „starší“?**
+Rozhoduje datum poslední změny. Nejnovější soubor ve skupině se vždy ponechá.
+
+**Můžu smazání vrátit?**
+U místních souborů ano, najdete je v Koši. U souborů na síti jen tehdy, pokud má NAS zapnutý vlastní koš.
+
+## Sestavení ze zdrojových kódů
+
+Není potřeba Visual Studio ani .NET SDK. Stačí kompilátor C#, který je součástí Windows.
+
+```bat
+git clone https://github.com/rhoracek/DUPLICITY.git
+cd DUPLICITY
+build.cmd
+```
+
+Výsledkem je `Duplicity.exe` ve složce repozitáře. Ikonu lze znovu vygenerovat skriptem:
+
+```bat
+powershell -ExecutionPolicy Bypass -File src\make-icon.ps1
+```
+
+Technické poznámky:
+- C# 5, WinForms, .NET Framework 4.8 (`csc.exe` z `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319`)
+- Hledání běží ve vlákně na pozadí, takže okno během něj reaguje.
+- Manifest aplikace zapíná podporu vysokého DPI a dlouhých cest (delších než 260 znaků) a vynucuje spuštění bez práv správce (`asInvoker`).
+- K mazání do Koše se používá `Microsoft.VisualBasic.FileIO.FileSystem`, k přihlášení k NAS funkce `WNetAddConnection2`.
+- Výběr složek používá moderní dialog Windows (`IFileOpenDialog`). Pokud není k dispozici, použije se klasický `FolderBrowserDialog`.
+
+## Struktura projektu
+
+```
+DUPLICITY/
+├── Duplicity.exe        zkompilovaná aplikace
+├── build.cmd            sestavení ze zdrojů
+├── docs/icon.png        ikona pro README
+└── src/
+    ├── Core.cs          hledání duplicit, hashování, mazání, přejmenování, export CSV, přihlášení k NAS
+    ├── MainForm.cs      hlavní okno (kroky 1–3, seznam výsledků, akce)
+    ├── Dialogs.cs       nabídka po hledání, dialog síťové cesty, výběr složek, vstupní bod
+    ├── app.manifest     DPI, dlouhé cesty, spuštění bez práv správce
+    ├── app.ico          ikona aplikace
+    └── make-icon.ps1    generátor ikony
+```
